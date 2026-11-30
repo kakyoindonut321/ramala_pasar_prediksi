@@ -19,6 +19,10 @@
 // 10. Input pengguna = AppTextField / AppSearchBar; validator diambil dari core/validators (jangan inline di halaman).
 // 11. Status market selalu lewat MarketStatus.from(status, closeAt) ("closed" dihitung di client).
 // 12. Teks UI berbahasa Indonesia, singkat. Radius & spasi hanya dari skala di bawah.
+// 13. WARNA LOKAL (opsional): tiap komponen punya parameter warna opsional (backgroundColor,
+//     borderColor, textColor, iconColor, dst.). Isi di halaman untuk mengubah SATU komponen saja;
+//     kosong (null) = tampilan bawaan template, tidak berubah. Nilai override tetap sebaiknya
+//     dari AppColors.*, mis. AppButton(backgroundColor: AppColors.accent).
 //
 // IMPORT: import 'package:ramala/template.dart';
 // PAKET: google_fonts, cached_network_image, fl_chart, intl.  ASET: assets/gambar/logo_ramala.png
@@ -195,40 +199,101 @@ class AppTheme {
   }
 }
 
-/// Dekorasi input seragam (dipakai AppTextField & AppSearchBar).
+/// Dekorasi input seragam (dipakai AppTextField, AppSearchBar & AppDropdown).
+/// Semua parameter warna opsional; null = warna bawaan template.
 class AppInput {
   static InputDecoration decoration({
     String? label,
     String? hint,
     IconData? icon,
     Widget? suffix,
+    Color? fillColor, // latar field (bawaan: surface)
+    Color? borderColor, // garis tepi biasa (bawaan: border)
+    Color? focusedBorderColor, // garis tepi saat fokus (bawaan: primary)
+    Color? errorColor, // garis tepi & teks error (bawaan: no)
+    Color? labelColor, // teks label (bawaan: textDim)
+    Color? hintColor, // teks petunjuk (bawaan: textMuted)
+    Color? iconColor, // ikon depan & belakang (bawaan: textDim)
   }) {
     OutlineInputBorder b(Color c, [double w = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
       borderSide: BorderSide(color: c, width: w),
     );
+    final line = borderColor ?? AppColors.border;
+    final error = errorColor ?? AppColors.no;
     return InputDecoration(
       labelText: label,
       hintText: hint,
       prefixIcon: icon == null ? null : Icon(icon, size: 20),
       suffixIcon: suffix,
-      prefixIconColor: AppColors.textDim,
-      suffixIconColor: AppColors.textDim,
+      prefixIconColor: iconColor ?? AppColors.textDim,
+      suffixIconColor: iconColor ?? AppColors.textDim,
       filled: true,
-      fillColor: AppColors.surface,
-      labelStyle: AppText.bodyDim,
-      hintStyle: AppText.bodyDim.copyWith(color: AppColors.textMuted),
-      errorStyle: AppText.caption.copyWith(color: AppColors.no),
+      fillColor: fillColor ?? AppColors.surface,
+      labelStyle: AppText.bodyDim.copyWith(color: labelColor),
+      hintStyle: AppText.bodyDim.copyWith(
+        color: hintColor ?? AppColors.textMuted,
+      ),
+      errorStyle: AppText.caption.copyWith(color: error),
       counterStyle: AppText.caption,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpace.lg,
         vertical: 14,
       ),
-      border: b(AppColors.border),
-      enabledBorder: b(AppColors.border),
-      focusedBorder: b(AppColors.primary, 1.5),
-      errorBorder: b(AppColors.no),
-      focusedErrorBorder: b(AppColors.no, 1.5),
+      border: b(line),
+      enabledBorder: b(line),
+      focusedBorder: b(focusedBorderColor ?? AppColors.primary, 1.5),
+      errorBorder: b(error),
+      focusedErrorBorder: b(error, 1.5),
+    );
+  }
+}
+
+/// Salinan AppInput; parameter warna opsionalnya sama persis.
+class AppInputA {
+  static InputDecoration decoration({
+    String? label,
+    String? hint,
+    IconData? icon,
+    Widget? suffix,
+    Color? fillColor, // latar field (bawaan: surface)
+    Color? borderColor, // garis tepi biasa (bawaan: border)
+    Color? focusedBorderColor, // garis tepi saat fokus (bawaan: primary)
+    Color? errorColor, // garis tepi & teks error (bawaan: no)
+    Color? labelColor, // teks label (bawaan: textDim)
+    Color? hintColor, // teks petunjuk (bawaan: textMuted)
+    Color? iconColor, // ikon depan & belakang (bawaan: textDim)
+  }) {
+    OutlineInputBorder b(Color c, [double w = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderSide: BorderSide(color: c, width: w),
+    );
+    final line = borderColor ?? AppColors.border;
+    final error = errorColor ?? AppColors.no;
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: icon == null ? null : Icon(icon, size: 20),
+      suffixIcon: suffix,
+      prefixIconColor: iconColor ?? AppColors.textDim,
+      suffixIconColor: iconColor ?? AppColors.textDim,
+      filled: true,
+      fillColor: fillColor ?? AppColors.surface,
+      labelStyle: AppText.bodyDim.copyWith(color: labelColor),
+      hintStyle: AppText.bodyDim.copyWith(
+        color: hintColor ?? AppColors.textMuted,
+      ),
+      errorStyle: AppText.caption.copyWith(color: error),
+      counterStyle: AppText.caption,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: 14,
+      ),
+      border: b(line),
+      enabledBorder: b(line),
+      focusedBorder: b(focusedBorderColor ?? AppColors.primary, 1.5),
+      errorBorder: b(error),
+      focusedErrorBorder: b(error, 1.5),
     );
   }
 }
@@ -239,6 +304,12 @@ class AppInput {
 
 /// Kerangka SEMUA halaman. `children` = daftar scroll (padding otomatis),
 /// `body` = konten bebas. `onRefresh` mengaktifkan pull-to-refresh.
+/// Warna opsional (null = bawaan):
+/// - backgroundColor: warna dasar halaman. Diisi TANPA spotlightColor = latar polos
+///   (tanpa sorotan ungu di atas). Diisi bersama spotlightColor = tetap gradasi.
+/// - spotlightColor: warna sorotan di bagian atas halaman.
+/// - appBarColor, titleColor, appBarIconColor: latar, judul & ikon AppBar.
+/// - refreshColor, refreshBackgroundColor: indikator pull-to-refresh.
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
     super.key,
@@ -250,6 +321,13 @@ class AppScaffold extends StatelessWidget {
     this.bottomNav,
     this.fab,
     this.fabLocation,
+    this.backgroundColor,
+    this.spotlightColor,
+    this.appBarColor,
+    this.titleColor,
+    this.appBarIconColor,
+    this.refreshColor,
+    this.refreshBackgroundColor,
   }) : assert(children != null || body != null);
 
   final String? title;
@@ -261,6 +339,9 @@ class AppScaffold extends StatelessWidget {
   final Widget? fab;
   final FloatingActionButtonLocation?
   fabLocation; // null = default (kanan bawah)
+  final Color? backgroundColor, spotlightColor;
+  final Color? appBarColor, titleColor, appBarIconColor;
+  final Color? refreshColor, refreshBackgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -273,31 +354,42 @@ class AppScaffold extends StatelessWidget {
         );
     if (onRefresh != null && body == null) {
       content = RefreshIndicator(
-        color: AppColors.primary,
-        backgroundColor: AppColors.card,
+        color: refreshColor ?? AppColors.primary,
+        backgroundColor: refreshBackgroundColor ?? AppColors.card,
         onRefresh: onRefresh!,
         child: content,
       );
     }
+    final flat = backgroundColor != null && spotlightColor == null;
     return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -1.1),
-          radius: 1.3,
-          colors: [Color(0xFF2A1238), AppColors.bg],
-          stops: [0, .75],
-        ),
+      decoration: BoxDecoration(
+        color: flat ? backgroundColor : null,
+        gradient: flat
+            ? null
+            : RadialGradient(
+                center: const Alignment(0, -1.1),
+                radius: 1.3,
+                colors: [
+                  spotlightColor ?? const Color(0xFF2A1238),
+                  backgroundColor ?? AppColors.bg,
+                ],
+                stops: const [0, .75],
+              ),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: title == null
             ? null
             : AppBar(
-                backgroundColor: Colors.transparent,
+                backgroundColor: appBarColor ?? Colors.transparent,
+                foregroundColor: appBarIconColor,
                 elevation: 0,
                 scrolledUnderElevation: 0,
                 centerTitle: true,
-                title: Text(title!, style: AppText.title),
+                title: Text(
+                  title!,
+                  style: AppText.title.copyWith(color: titleColor),
+                ),
                 actions: actions,
               ),
         floatingActionButton: fab,
@@ -321,25 +413,34 @@ class AppNavItem {
 }
 
 /// Bottom navigation (gaya dari NavigationBarTheme). Maks 5 item.
+/// Warna opsional (null = bawaan): backgroundColor (surface), borderColor (garis atas),
+/// selectedColor (ikon & label aktif, primary), unselectedColor (textDim),
+/// indicatorColor (sorot item aktif; bila kosong mengikuti selectedColor).
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
     required this.items,
     required this.current,
     required this.onTap,
+    this.backgroundColor,
+    this.borderColor,
+    this.selectedColor,
+    this.unselectedColor,
+    this.indicatorColor,
   });
   final List<AppNavItem> items;
   final int current;
   final ValueChanged<int> onTap;
+  final Color? backgroundColor, borderColor;
+  final Color? selectedColor, unselectedColor, indicatorColor;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: AppColors.border)),
-    ),
-    child: NavigationBar(
+  Widget build(BuildContext context) {
+    Widget bar = NavigationBar(
       selectedIndex: current,
       onDestinationSelected: onTap,
+      backgroundColor: backgroundColor,
+      indicatorColor: indicatorColor ?? selectedColor?.withValues(alpha: .18),
       destinations: [
         for (final i in items)
           NavigationDestination(
@@ -348,15 +449,48 @@ class AppBottomNav extends StatelessWidget {
             label: i.label,
           ),
       ],
-    ),
-  );
+    );
+    if (selectedColor != null || unselectedColor != null) {
+      final on = selectedColor ?? AppColors.primary;
+      final off = unselectedColor ?? AppColors.textDim;
+      bar = NavigationBarTheme(
+        data: Theme.of(context).navigationBarTheme.copyWith(
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (s) => AppText.caption.copyWith(
+              color: s.contains(WidgetState.selected) ? on : off,
+            ),
+          ),
+          iconTheme: WidgetStateProperty.resolveWith(
+            (s) => IconThemeData(
+              color: s.contains(WidgetState.selected) ? on : off,
+            ),
+          ),
+        ),
+        child: bar,
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: borderColor ?? AppColors.border)),
+      ),
+      child: bar,
+    );
+  }
 }
 
 /// Logo dari assets/gambar/logo_ramala.png (fallback ikon jika aset belum ada).
+/// Warna opsional: nameColor (teks RAMALA, primary), iconColor (ikon fallback, primary).
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 96, this.showName = true});
+  const AppLogo({
+    super.key,
+    this.size = 96,
+    this.showName = true,
+    this.nameColor,
+    this.iconColor,
+  });
   final double size;
   final bool showName;
+  final Color? nameColor, iconColor;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -365,14 +499,19 @@ class AppLogo extends StatelessWidget {
       Image.asset(
         'assets/gambar/logo_ramala.png',
         height: size,
-        errorBuilder: (_, __, ___) =>
-            Icon(Icons.auto_awesome, size: size * .6, color: AppColors.primary),
+        errorBuilder: (_, __, ___) => Icon(
+          Icons.auto_awesome,
+          size: size * .6,
+          color: iconColor ?? AppColors.primary,
+        ),
       ),
       if (showName) ...[
         const Gap(AppSpace.sm),
         Text(
           'RAMALA',
-          style: AppText.display.copyWith(color: AppColors.primary),
+          style: AppText.display.copyWith(
+            color: nameColor ?? AppColors.primary,
+          ),
         ),
       ],
     ],
@@ -386,6 +525,8 @@ class AppLogo extends StatelessWidget {
 enum AppButtonVariant { primary, secondary, ghost, danger }
 
 /// Tombol. primary = aksi utama (ada glow). `loading` mengunci tombol.
+/// Warna opsional (null = ikut variant): backgroundColor, foregroundColor (teks & ikon),
+/// borderColor, glowColor. Pada primary, border & glow ikut backgroundColor bila diisi.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -395,17 +536,23 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.expanded = true,
+    this.backgroundColor,
+    this.foregroundColor,
+    this.borderColor,
+    this.glowColor,
   });
   final String label;
   final VoidCallback? onPressed; // null = disabled
   final AppButtonVariant variant;
   final IconData? icon;
   final bool loading, expanded;
+  final Color? backgroundColor, foregroundColor, borderColor, glowColor;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
-    final (bg, fg, border) = switch (variant) {
+    final isPrimary = variant == AppButtonVariant.primary;
+    final (baseBg, baseFg, baseBorder) = switch (variant) {
       AppButtonVariant.primary => (
         AppColors.primary,
         AppColors.onPrimary,
@@ -427,6 +574,10 @@ class AppButton extends StatelessWidget {
         AppColors.no,
       ),
     };
+    final bg = backgroundColor ?? baseBg;
+    final fg = foregroundColor ?? baseFg;
+    final border =
+        borderColor ?? (isPrimary ? backgroundColor : null) ?? baseBorder;
     final r = BorderRadius.circular(AppRadius.md);
     final content = loading
         ? SizedBox(
@@ -452,8 +603,10 @@ class AppButton extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: r,
-            boxShadow: variant == AppButtonVariant.primary && enabled
-                ? AppColors.glow()
+            boxShadow: isPrimary && enabled
+                ? AppColors.glow(
+                    glowColor ?? backgroundColor ?? AppColors.primary,
+                  )
                 : null,
           ),
           child: Material(
@@ -482,6 +635,9 @@ class AppButton extends StatelessWidget {
 
 /// Field teks. `password: true` menambah tombol lihat/sembunyi.
 /// validator: ambil dari core/validators. formatters: batasi karakter yang boleh diketik.
+/// Warna opsional (null = bawaan): fillColor (surface), textColor (text), labelColor (textDim),
+/// hintColor (textMuted), iconColor (textDim), borderColor (border),
+/// focusedBorderColor (primary), errorColor (no), cursorColor (primary).
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -498,6 +654,15 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.action,
     this.enabled = true,
+    this.fillColor,
+    this.textColor,
+    this.labelColor,
+    this.hintColor,
+    this.iconColor,
+    this.borderColor,
+    this.focusedBorderColor,
+    this.errorColor,
+    this.cursorColor,
   });
   final String label;
   final TextEditingController? controller;
@@ -511,6 +676,8 @@ class AppTextField extends StatefulWidget {
   final List<TextInputFormatter>? formatters;
   final ValueChanged<String>? onChanged;
   final TextInputAction? action;
+  final Color? fillColor, textColor, labelColor, hintColor, iconColor;
+  final Color? borderColor, focusedBorderColor, errorColor, cursorColor;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -532,11 +699,19 @@ class _AppTextFieldState extends State<AppTextField> {
     textInputAction: widget.action,
     validator: widget.validator,
     autovalidateMode: AutovalidateMode.onUserInteraction,
-    style: AppText.body,
+    cursorColor: widget.cursorColor,
+    style: AppText.body.copyWith(color: widget.textColor),
     decoration: AppInput.decoration(
       label: widget.label,
       hint: widget.hint,
       icon: widget.icon,
+      fillColor: widget.fillColor,
+      borderColor: widget.borderColor,
+      focusedBorderColor: widget.focusedBorderColor,
+      errorColor: widget.errorColor,
+      labelColor: widget.labelColor,
+      hintColor: widget.hintColor,
+      iconColor: widget.iconColor,
       suffix: widget.password
           ? IconButton(
               icon: Icon(
@@ -552,14 +727,25 @@ class _AppTextFieldState extends State<AppTextField> {
 }
 
 /// Pencarian dengan debounce 400 ms (hemat query). `onSearch` menerima teks yang sudah dirapikan.
+/// Warna opsional (null = bawaan): fillColor (surface), textColor (text), hintColor (textMuted),
+/// iconColor (textDim), borderColor (border), focusedBorderColor (primary), cursorColor (primary).
 class AppSearchBar extends StatefulWidget {
   const AppSearchBar({
     super.key,
     required this.onSearch,
     this.hint = 'Cari market...',
+    this.fillColor,
+    this.textColor,
+    this.hintColor,
+    this.iconColor,
+    this.borderColor,
+    this.focusedBorderColor,
+    this.cursorColor,
   });
   final ValueChanged<String> onSearch;
   final String hint;
+  final Color? fillColor, textColor, hintColor, iconColor;
+  final Color? borderColor, focusedBorderColor, cursorColor;
 
   @override
   State<AppSearchBar> createState() => _AppSearchBarState();
@@ -590,11 +776,17 @@ class _AppSearchBarState extends State<AppSearchBar> {
     controller: _c,
     onChanged: _changed,
     maxLength: 60,
-    style: AppText.body,
+    cursorColor: widget.cursorColor,
+    style: AppText.body.copyWith(color: widget.textColor),
     textInputAction: TextInputAction.search,
     decoration: AppInput.decoration(
       hint: widget.hint,
       icon: Icons.search_rounded,
+      fillColor: widget.fillColor,
+      borderColor: widget.borderColor,
+      focusedBorderColor: widget.focusedBorderColor,
+      hintColor: widget.hintColor,
+      iconColor: widget.iconColor,
       suffix: _c.text.isEmpty
           ? null
           : IconButton(
@@ -609,94 +801,117 @@ class _AppSearchBarState extends State<AppSearchBar> {
 }
 
 /// Chip filter (kategori, urutan).
+/// Warna opsional (null = bawaan): selectedColor (teks, garis & sorot saat dipilih, primary),
+/// selectedBackgroundColor (latar saat dipilih; bila kosong = selectedColor transparan),
+/// backgroundColor / borderColor / textColor (saat TIDAK dipilih: surface / border / textDim).
 class AppFilterChip extends StatelessWidget {
   const AppFilterChip({
     super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.selectedColor,
+    this.selectedBackgroundColor,
+    this.backgroundColor,
+    this.borderColor,
+    this.textColor,
   });
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final Color? selectedColor, selectedBackgroundColor;
+  final Color? backgroundColor, borderColor, textColor;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: AppMotion.fast,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.lg,
-        vertical: AppSpace.sm,
-      ),
-      decoration: BoxDecoration(
-        color: selected
-            ? AppColors.primary.withValues(alpha: .18)
-            : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(
-          color: selected ? AppColors.primary : AppColors.border,
+  Widget build(BuildContext context) {
+    final on = selectedColor ?? AppColors.primary;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppMotion.fast,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.sm,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? (selectedBackgroundColor ?? on.withValues(alpha: .18))
+              : (backgroundColor ?? AppColors.surface),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(
+            color: selected ? on : (borderColor ?? AppColors.border),
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppText.label.copyWith(
+            color: selected ? on : (textColor ?? AppColors.textDim),
+          ),
         ),
       ),
-      child: Text(
-        label,
-        style: AppText.label.copyWith(
-          color: selected ? AppColors.primary : AppColors.textDim,
-        ),
-      ),
-    ),
-  );
+    );
+  }
 }
 
 /// Tombol ikon persegi seukuran field input; `badge` = titik penanda pengaturan aktif.
+/// Warna opsional (null = bawaan): backgroundColor (surface), iconColor & borderColor
+/// (keadaan biasa: textDim / border), activeColor (ikon, garis & titik saat badge aktif, primary).
 class AppIconButton extends StatelessWidget {
   const AppIconButton({
     super.key,
     required this.icon,
     required this.onTap,
     this.badge = false,
+    this.backgroundColor,
+    this.iconColor,
+    this.borderColor,
+    this.activeColor,
   });
   final IconData icon;
   final VoidCallback onTap;
   final bool badge;
+  final Color? backgroundColor, iconColor, borderColor, activeColor;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: badge ? AppColors.primary : AppColors.border,
-            ),
-          ),
-          child: Icon(
-            icon,
-            color: badge ? AppColors.primary : AppColors.textDim,
-          ),
-        ),
-        if (badge)
-          Positioned(
-            top: 8,
-            right: 8,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
+  Widget build(BuildContext context) {
+    final active = activeColor ?? AppColors.primary;
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: backgroundColor ?? AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: badge ? active : (borderColor ?? AppColors.border),
               ),
             ),
+            child: Icon(
+              icon,
+              color: badge ? active : (iconColor ?? AppColors.textDim),
+            ),
           ),
-      ],
-    ),
-  );
+          if (badge)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: active,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Chip dua baris, scroll horizontal. Urutan: kiri-atas, kiri-bawah, kanan-atas, ...
@@ -744,58 +959,72 @@ class AppSegmentOption<T> {
 }
 
 /// Pilihan eksklusif 2-3 opsi (YES/NO, Beli/Jual).
+/// Warna segmen terpilih = `color` pada AppSegmentOption. Warna opsional untuk segmen
+/// TIDAK terpilih (null = bawaan): backgroundColor (surface), borderColor (border), textColor (textDim).
 class AppSegmented<T> extends StatelessWidget {
   const AppSegmented({
     super.key,
     required this.options,
     required this.value,
     required this.onChanged,
+    this.backgroundColor,
+    this.borderColor,
+    this.textColor,
   });
   final List<AppSegmentOption<T>> options;
   final T value;
   final ValueChanged<T> onChanged;
+  final Color? backgroundColor, borderColor, textColor;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (var i = 0; i < options.length; i++) ...[
-        if (i > 0) const SizedBox(width: AppSpace.sm),
-        Expanded(
-          child: GestureDetector(
-            onTap: () => onChanged(options[i].value),
-            child: AnimatedContainer(
-              duration: AppMotion.fast,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: options[i].value == value
-                    ? options[i].color.withValues(alpha: .18)
-                    : AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(
+  Widget build(BuildContext context) {
+    final idleBg = backgroundColor ?? AppColors.surface;
+    final idleLine = borderColor ?? AppColors.border;
+    final idleText = textColor ?? AppColors.textDim;
+    return Row(
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(options[i].value),
+              child: AnimatedContainer(
+                duration: AppMotion.fast,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
                   color: options[i].value == value
-                      ? options[i].color
-                      : AppColors.border,
-                  width: options[i].value == value ? 1.5 : 1,
+                      ? options[i].color.withValues(alpha: .18)
+                      : idleBg,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(
+                    color: options[i].value == value
+                        ? options[i].color
+                        : idleLine,
+                    width: options[i].value == value ? 1.5 : 1,
+                  ),
                 ),
-              ),
-              child: Text(
-                options[i].label,
-                style: AppText.label.copyWith(
-                  color: options[i].value == value
-                      ? options[i].color
-                      : AppColors.textDim,
+                child: Text(
+                  options[i].label,
+                  style: AppText.label.copyWith(
+                    color: options[i].value == value
+                        ? options[i].color
+                        : idleText,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 }
 
 /// Stepper jumlah (mis. share). Nilai selalu di-clamp ke min..max.
+/// Warna opsional (null = bawaan): backgroundColor (surface), borderColor (border),
+/// buttonColor (latar tombol +/-, card), iconColor (ikon +/-, text),
+/// valueColor (angka, text), labelColor (teks kecil, textDim).
 class AppAmountStepper extends StatelessWidget {
   const AppAmountStepper({
     super.key,
@@ -805,18 +1034,26 @@ class AppAmountStepper extends StatelessWidget {
     this.max = 1000,
     this.step = 1,
     this.label = 'Jumlah share',
+    this.backgroundColor,
+    this.borderColor,
+    this.buttonColor,
+    this.iconColor,
+    this.valueColor,
+    this.labelColor,
   });
   final double value, min, max, step;
   final ValueChanged<double> onChanged;
   final String label;
+  final Color? backgroundColor, borderColor, buttonColor;
+  final Color? iconColor, valueColor, labelColor;
 
   Widget _btn(IconData i, bool on, VoidCallback f) => IconButton(
     onPressed: on ? f : null,
     icon: Icon(i),
     style: IconButton.styleFrom(
-      backgroundColor: AppColors.card,
-      foregroundColor: AppColors.text,
-      side: const BorderSide(color: AppColors.border),
+      backgroundColor: buttonColor ?? AppColors.card,
+      foregroundColor: iconColor ?? AppColors.text,
+      side: BorderSide(color: borderColor ?? AppColors.border),
     ),
   );
 
@@ -824,9 +1061,9 @@ class AppAmountStepper extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpace.sm),
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      color: backgroundColor ?? AppColors.surface,
       borderRadius: BorderRadius.circular(AppRadius.md),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: borderColor ?? AppColors.border),
     ),
     child: Row(
       children: [
@@ -842,9 +1079,9 @@ class AppAmountStepper extends StatelessWidget {
                 value % 1 == 0
                     ? value.toStringAsFixed(0)
                     : value.toStringAsFixed(2),
-                style: AppText.number,
+                style: AppText.number.copyWith(color: valueColor),
               ),
-              Text(label, style: AppText.caption),
+              Text(label, style: AppText.caption.copyWith(color: labelColor)),
             ],
           ),
         ),
@@ -863,6 +1100,8 @@ class AppAmountStepper extends StatelessWidget {
 // ============================================================================
 
 /// Kartu dasar. `glow` untuk penekanan (maks 1 per layar). `onTap` null = tidak interaktif.
+/// Warna opsional (null = bawaan): backgroundColor (card), borderColor (border; saat glow = primary),
+/// glowColor (warna garis & cahaya saat `glow: true`, primary).
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -871,24 +1110,27 @@ class AppCard extends StatelessWidget {
     this.glow = false,
     this.padding = const EdgeInsets.all(AppSpace.lg),
     this.borderColor,
+    this.backgroundColor,
+    this.glowColor,
   });
   final Widget child;
   final VoidCallback? onTap;
   final bool glow;
   final EdgeInsets padding;
-  final Color? borderColor;
+  final Color? borderColor, backgroundColor, glowColor;
 
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(AppRadius.lg);
+    final glowTone = glowColor ?? AppColors.primary;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: backgroundColor ?? AppColors.card,
         borderRadius: r,
         border: Border.all(
-          color: borderColor ?? (glow ? AppColors.primary : AppColors.border),
+          color: borderColor ?? (glow ? glowTone : AppColors.border),
         ),
-        boxShadow: glow ? AppColors.glow() : null,
+        boxShadow: glow ? AppColors.glow(glowTone) : null,
       ),
       child: Material(
         color: Colors.transparent,
@@ -904,22 +1146,31 @@ class AppCard extends StatelessWidget {
 }
 
 /// Label kecil berwarna (kategori, status).
+/// `color` = warna dasar (teks + latar transparan). Opsional: textColor (bila ingin
+/// teks beda dari `color`), backgroundColor (bila ingin latar beda dari `color`).
 class AppBadge extends StatelessWidget {
-  const AppBadge(this.text, {super.key, this.color = AppColors.arcane});
+  const AppBadge(
+    this.text, {
+    super.key,
+    this.color = AppColors.arcane,
+    this.textColor,
+    this.backgroundColor,
+  });
   final String text;
   final Color color;
+  final Color? textColor, backgroundColor;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: 3),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: .15),
+      color: backgroundColor ?? color.withValues(alpha: .15),
       borderRadius: BorderRadius.circular(AppRadius.sm),
     ),
     child: Text(
       text,
       style: AppText.caption.copyWith(
-        color: color,
+        color: textColor ?? color,
         fontWeight: FontWeight.w600,
       ),
     ),
@@ -945,42 +1196,62 @@ enum MarketStatus {
 }
 
 /// Angka koin dengan ikon amber.
+/// Warna opsional: iconColor (ikon koin, accent), textColor (angka; bawaan dari style).
 class CoinText extends StatelessWidget {
-  const CoinText(this.value, {super.key, this.style});
+  const CoinText(
+    this.value, {
+    super.key,
+    this.style,
+    this.iconColor,
+    this.textColor,
+  });
   final num value;
   final TextStyle? style;
+  final Color? iconColor, textColor;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const Icon(Icons.toll_rounded, size: 16, color: AppColors.accent),
+      Icon(Icons.toll_rounded, size: 16, color: iconColor ?? AppColors.accent),
       const SizedBox(width: AppSpace.xs),
-      Text(Fmt.coin(value), style: style ?? AppText.numberSm),
+      Text(
+        Fmt.coin(value),
+        style: (style ?? AppText.numberSm).copyWith(color: textColor),
+      ),
     ],
   );
 }
 
 /// Bar peluang YES vs NO. `yes` = 0..1 (price_yes dari database).
+/// Warna opsional: yesColor (teks & bar YES, yes), noColor (teks & latar bar NO, no).
 class ProbabilityBar extends StatelessWidget {
-  const ProbabilityBar({super.key, required this.yes});
+  const ProbabilityBar({
+    super.key,
+    required this.yes,
+    this.yesColor,
+    this.noColor,
+  });
   final double yes;
+  final Color? yesColor, noColor;
 
   @override
   Widget build(BuildContext context) {
     final p = yes.clamp(0.0, 1.0).toDouble();
+    final yesTone = yesColor ?? AppColors.yes;
+    final noTone = noColor ?? AppColors.no;
     return Column(
       children: [
         Row(
           children: [
             Text(
               'YES ${Fmt.pct(p)}',
-              style: AppText.numberSm.copyWith(color: AppColors.yes),
+              style: AppText.numberSm.copyWith(color: yesTone),
             ),
             const Spacer(),
             Text(
               'NO ${Fmt.pct(1 - p)}',
-              style: AppText.numberSm.copyWith(color: AppColors.no),
+              style: AppText.numberSm.copyWith(color: noTone),
             ),
           ],
         ),
@@ -992,7 +1263,7 @@ class ProbabilityBar extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Container(color: AppColors.no.withValues(alpha: .35)),
+                Container(color: noTone.withValues(alpha: .35)),
                 TweenAnimationBuilder<double>(
                   tween: Tween(end: p),
                   duration: AppMotion.normal,
@@ -1000,7 +1271,7 @@ class ProbabilityBar extends StatelessWidget {
                   builder: (_, v, __) => FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: v,
-                    child: Container(color: AppColors.yes),
+                    child: Container(color: yesTone),
                   ),
                 ),
               ],
@@ -1013,6 +1284,10 @@ class ProbabilityBar extends StatelessWidget {
 }
 
 /// Kartu market untuk daftar. Data diambil dari baris tabel `markets`.
+/// Warna opsional (null = bawaan): backgroundColor (card), borderColor (border),
+/// titleColor (text), categoryColor (badge kategori, arcane), statusColor (badge status,
+/// ikut MarketStatus), volumeColor (angka volume, textDim), coinColor (ikon koin, accent),
+/// footerColor (teks bawah, textDim), yesColor / noColor (bar peluang, yes / no).
 class MarketCard extends StatelessWidget {
   const MarketCard({
     super.key,
@@ -1024,26 +1299,49 @@ class MarketCard extends StatelessWidget {
     required this.footer,
     this.imageUrl,
     this.onTap,
+    this.backgroundColor,
+    this.borderColor,
+    this.titleColor,
+    this.categoryColor,
+    this.statusColor,
+    this.volumeColor,
+    this.coinColor,
+    this.footerColor,
+    this.yesColor,
+    this.noColor,
   });
   final String title, category, footer;
   final double priceYes, volume;
   final MarketStatus status;
   final String? imageUrl;
   final VoidCallback? onTap;
+  final Color? backgroundColor, borderColor, titleColor;
+  final Color? categoryColor, statusColor, volumeColor, coinColor;
+  final Color? footerColor, yesColor, noColor;
 
   @override
   Widget build(BuildContext context) => AppCard(
     onTap: onTap,
+    backgroundColor: backgroundColor,
+    borderColor: borderColor,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            AppBadge(category.toUpperCase()),
+            AppBadge(
+              category.toUpperCase(),
+              color: categoryColor ?? AppColors.arcane,
+            ),
             const SizedBox(width: AppSpace.sm),
-            AppBadge(status.label, color: status.color),
+            AppBadge(status.label, color: statusColor ?? status.color),
             const Spacer(),
-            CoinText(volume, style: AppText.caption),
+            CoinText(
+              volume,
+              style: AppText.caption,
+              iconColor: coinColor,
+              textColor: volumeColor,
+            ),
           ],
         ),
         const Gap(AppSpace.md),
@@ -1067,7 +1365,7 @@ class MarketCard extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: AppText.heading,
+                style: AppText.heading.copyWith(color: titleColor),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1075,15 +1373,18 @@ class MarketCard extends StatelessWidget {
           ],
         ),
         const Gap(AppSpace.lg),
-        ProbabilityBar(yes: priceYes),
+        ProbabilityBar(yes: priceYes, yesColor: yesColor, noColor: noColor),
         const Gap(AppSpace.md),
-        Text(footer, style: AppText.caption),
+        Text(footer, style: AppText.caption.copyWith(color: footerColor)),
       ],
     ),
   );
 }
 
 /// Angka ringkas (saldo, PnL). `delta` != null menampilkan panah hijau/merah.
+/// Warna opsional (null = bawaan): backgroundColor (card), borderColor (border),
+/// labelColor (textDim), valueColor (text), iconColor (accent),
+/// positiveColor / negativeColor (delta naik / turun, yes / no).
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,
@@ -1091,33 +1392,46 @@ class StatTile extends StatelessWidget {
     required this.value,
     this.icon,
     this.delta,
+    this.backgroundColor,
+    this.borderColor,
+    this.labelColor,
+    this.valueColor,
+    this.iconColor,
+    this.positiveColor,
+    this.negativeColor,
   });
   final String label, value;
   final IconData? icon;
   final double? delta;
+  final Color? backgroundColor, borderColor, labelColor, valueColor;
+  final Color? iconColor, positiveColor, negativeColor;
 
   @override
   Widget build(BuildContext context) => AppCard(
+    backgroundColor: backgroundColor,
+    borderColor: borderColor,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 16, color: AppColors.accent),
+              Icon(icon, size: 16, color: iconColor ?? AppColors.accent),
               const SizedBox(width: AppSpace.xs),
             ],
-            Text(label, style: AppText.caption),
+            Text(label, style: AppText.caption.copyWith(color: labelColor)),
           ],
         ),
         const Gap(AppSpace.sm),
-        Text(value, style: AppText.number),
+        Text(value, style: AppText.number.copyWith(color: valueColor)),
         if (delta != null) ...[
           const Gap(AppSpace.xs),
           Text(
             '${delta! >= 0 ? '▲' : '▼'} ${Fmt.coin(delta!.abs())}',
             style: AppText.numberSm.copyWith(
-              color: delta! >= 0 ? AppColors.yes : AppColors.no,
+              color: delta! >= 0
+                  ? (positiveColor ?? AppColors.yes)
+                  : (negativeColor ?? AppColors.no),
             ),
           ),
         ],
@@ -1127,11 +1441,23 @@ class StatTile extends StatelessWidget {
 }
 
 /// Foto profil bulat; jika tidak ada URL tampil huruf awal.
+/// Warna opsional (null = bawaan): backgroundColor (card), borderColor (primary),
+/// glowColor (cahaya; bila kosong ikut borderColor), initialColor (huruf awal, primary).
 class AppAvatar extends StatelessWidget {
-  const AppAvatar({super.key, required this.name, this.url, this.radius = 24});
+  const AppAvatar({
+    super.key,
+    required this.name,
+    this.url,
+    this.radius = 24,
+    this.backgroundColor,
+    this.borderColor,
+    this.glowColor,
+    this.initialColor,
+  });
   final String name;
   final String? url;
   final double radius;
+  final Color? backgroundColor, borderColor, glowColor, initialColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1140,7 +1466,7 @@ class AppAvatar extends StatelessWidget {
         name.isEmpty ? '?' : name[0].toUpperCase(),
         style: AppText.title.copyWith(
           fontSize: radius * .8,
-          color: AppColors.primary,
+          color: initialColor ?? AppColors.primary,
         ),
       ),
     );
@@ -1149,9 +1475,11 @@ class AppAvatar extends StatelessWidget {
       height: radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.card,
-        border: Border.all(color: AppColors.primary, width: 2),
-        boxShadow: AppColors.glow(),
+        color: backgroundColor ?? AppColors.card,
+        border: Border.all(color: borderColor ?? AppColors.primary, width: 2),
+        boxShadow: AppColors.glow(
+          glowColor ?? borderColor ?? AppColors.primary,
+        ),
       ),
       child: ClipOval(
         child: url == null
@@ -1167,24 +1495,40 @@ class AppAvatar extends StatelessWidget {
 }
 
 /// Judul seksi + aksi opsional ("Lihat semua").
+/// Warna opsional: titleColor (text), actionColor (primary).
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.action, this.onAction});
+  const SectionHeader(
+    this.title, {
+    super.key,
+    this.action,
+    this.onAction,
+    this.titleColor,
+    this.actionColor,
+  });
   final String title;
   final String? action;
   final VoidCallback? onAction;
+  final Color? titleColor, actionColor;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpace.md),
     child: Row(
       children: [
-        Expanded(child: Text(title, style: AppText.heading)),
+        Expanded(
+          child: Text(
+            title,
+            style: AppText.heading.copyWith(color: titleColor),
+          ),
+        ),
         if (action != null)
           GestureDetector(
             onTap: onAction,
             child: Text(
               action!,
-              style: AppText.label.copyWith(color: AppColors.primary),
+              style: AppText.label.copyWith(
+                color: actionColor ?? AppColors.primary,
+              ),
             ),
           ),
       ],
@@ -1193,6 +1537,8 @@ class SectionHeader extends StatelessWidget {
 }
 
 /// Baris menu (profil, pengaturan). Letakkan di dalam AppCard(padding: EdgeInsets.zero).
+/// Warna opsional (null = bawaan; `danger` otomatis merah): backgroundColor (transparan),
+/// iconColor (primary), titleColor (text), subtitleColor (textDim), chevronColor (textMuted).
 class AppListTile extends StatelessWidget {
   const AppListTile({
     super.key,
@@ -1202,6 +1548,11 @@ class AppListTile extends StatelessWidget {
     this.onTap,
     this.danger = false,
     this.trailing,
+    this.backgroundColor,
+    this.iconColor,
+    this.titleColor,
+    this.subtitleColor,
+    this.chevronColor,
   });
   final IconData icon;
   final String title;
@@ -1209,11 +1560,13 @@ class AppListTile extends StatelessWidget {
   final VoidCallback? onTap;
   final bool danger;
   final Widget? trailing; // menggantikan chevron bila diisi
+  final Color? backgroundColor, iconColor, titleColor;
+  final Color? subtitleColor, chevronColor;
 
   @override
   Widget build(BuildContext context) {
-    final c = danger ? AppColors.no : AppColors.text;
-    return InkWell(
+    final c = titleColor ?? (danger ? AppColors.no : AppColors.text);
+    final tile = InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.lg),
@@ -1221,7 +1574,7 @@ class AppListTile extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: danger ? AppColors.no : AppColors.primary,
+              color: iconColor ?? (danger ? AppColors.no : AppColors.primary),
               size: 22,
             ),
             const SizedBox(width: AppSpace.lg),
@@ -1230,33 +1583,53 @@ class AppListTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: AppText.body.copyWith(color: c)),
-                  if (subtitle != null) Text(subtitle!, style: AppText.caption),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: AppText.caption.copyWith(color: subtitleColor),
+                    ),
                 ],
               ),
             ),
             if (trailing != null)
               trailing!
             else if (!danger)
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
+                color: chevronColor ?? AppColors.textMuted,
               ),
           ],
         ),
       ),
     );
+    return backgroundColor == null
+        ? tile
+        : Material(color: backgroundColor, child: tile);
   }
 }
 
 /// Grafik harga YES (0..1). Semua grafik garis di app memakai gaya ini.
+/// Warna opsional (null = bawaan): lineColor (garis, primary), areaColor (isian di bawah garis;
+/// bila kosong ikut lineColor), gridColor (garis kisi, border), labelColor (angka sumbu, textDim).
 class PriceChart extends StatelessWidget {
-  const PriceChart({super.key, required this.data, this.height = 160});
+  const PriceChart({
+    super.key,
+    required this.data,
+    this.height = 160,
+    this.lineColor,
+    this.areaColor,
+    this.gridColor,
+    this.labelColor,
+  });
   final List<double> data;
   final double height;
+  final Color? lineColor, areaColor, gridColor, labelColor;
 
   @override
   Widget build(BuildContext context) {
     const hide = AxisTitles(sideTitles: SideTitles(showTitles: false));
+    final line = lineColor ?? AppColors.primary;
+    final area = areaColor ?? line;
     return SizedBox(
       height: height,
       child: LineChart(
@@ -1268,7 +1641,7 @@ class PriceChart extends StatelessWidget {
             drawVerticalLine: false,
             horizontalInterval: .25,
             getDrawingHorizontalLine: (_) =>
-                const FlLine(color: AppColors.border, strokeWidth: .6),
+                FlLine(color: gridColor ?? AppColors.border, strokeWidth: .6),
           ),
           titlesData: FlTitlesData(
             topTitles: hide,
@@ -1279,8 +1652,10 @@ class PriceChart extends StatelessWidget {
                 showTitles: true,
                 reservedSize: 38,
                 interval: .25,
-                getTitlesWidget: (v, _) =>
-                    Text(Fmt.pct(v), style: AppText.caption),
+                getTitlesWidget: (v, _) => Text(
+                  Fmt.pct(v),
+                  style: AppText.caption.copyWith(color: labelColor),
+                ),
               ),
             ),
           ),
@@ -1291,7 +1666,7 @@ class PriceChart extends StatelessWidget {
                   FlSpot(i.toDouble(), data[i]),
               ],
               isCurved: true,
-              color: AppColors.primary,
+              color: line,
               barWidth: 2.5,
               dotData: const FlDotData(show: false),
               belowBarData: BarAreaData(
@@ -1300,8 +1675,8 @@ class PriceChart extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.primary.withValues(alpha: .3),
-                    AppColors.primary.withValues(alpha: 0),
+                    area.withValues(alpha: .3),
+                    area.withValues(alpha: 0),
                   ],
                 ),
               ),
@@ -1317,28 +1692,34 @@ class PriceChart extends StatelessWidget {
 // 6. UMPAN BALIK & STATE
 // ============================================================================
 
-/// Spinner untuk aksi/halaman singkat.
+/// Spinner untuk aksi/halaman singkat. Warna opsional: color (bawaan: primary dari tema).
 class AppLoading extends StatelessWidget {
-  const AppLoading({super.key});
+  const AppLoading({super.key, this.color});
+  final Color? color;
+
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: EdgeInsets.all(AppSpace.xl),
-      child: CircularProgressIndicator(),
+      padding: const EdgeInsets.all(AppSpace.xl),
+      child: CircularProgressIndicator(color: color),
     ),
   );
 }
 
 /// Placeholder berdenyut untuk daftar/kartu yang sedang dimuat.
+/// Warna opsional (berdenyut dari baseColor ke highlightColor): baseColor (card), highlightColor (border).
 class AppSkeleton extends StatefulWidget {
   const AppSkeleton({
     super.key,
     this.width,
     this.height = 16,
     this.radius = AppRadius.sm,
+    this.baseColor,
+    this.highlightColor,
   });
   final double? width;
   final double height, radius;
+  final Color? baseColor, highlightColor;
 
   @override
   State<AppSkeleton> createState() => _AppSkeletonState();
@@ -1364,7 +1745,11 @@ class _AppSkeletonState extends State<AppSkeleton>
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        color: Color.lerp(AppColors.card, AppColors.border, _c.value),
+        color: Color.lerp(
+          widget.baseColor ?? AppColors.card,
+          widget.highlightColor ?? AppColors.border,
+          _c.value,
+        ),
         borderRadius: BorderRadius.circular(widget.radius),
       ),
     ),
@@ -1378,13 +1763,16 @@ class _StateView extends StatelessWidget {
     this.title,
     this.message,
     this.actionLabel,
-    this.onAction,
-  );
+    this.onAction, {
+    this.titleColor,
+    this.messageColor,
+  });
   final IconData icon;
   final Color color;
   final String title, message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Color? titleColor, messageColor;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -1404,9 +1792,17 @@ class _StateView extends StatelessWidget {
             child: Icon(icon, color: color, size: 32),
           ),
           const Gap(AppSpace.lg),
-          Text(title, style: AppText.heading, textAlign: TextAlign.center),
+          Text(
+            title,
+            style: AppText.heading.copyWith(color: titleColor),
+            textAlign: TextAlign.center,
+          ),
           const Gap(AppSpace.xs),
-          Text(message, style: AppText.bodyDim, textAlign: TextAlign.center),
+          Text(
+            message,
+            style: AppText.bodyDim.copyWith(color: messageColor),
+            textAlign: TextAlign.center,
+          ),
           if (actionLabel != null) ...[
             const Gap(AppSpace.lg),
             AppButton(
@@ -1425,6 +1821,8 @@ class _StateView extends StatelessWidget {
 /// Data kosong (daftar belum ada isi) — versi gambar bulat dari asset.
 /// Clone dari [EmptyState]; ukuran, border, dan layout identik,
 /// hanya isi lingkaran diganti Image.asset alih-alih Icon.
+/// Warna opsional (null = bawaan): color (latar lingkaran & ikon fallback, arcane),
+/// borderColor (garis lingkaran, primary), titleColor (text), messageColor (textDim).
 class EmptyStateImage extends StatelessWidget {
   const EmptyStateImage({
     super.key,
@@ -1433,58 +1831,76 @@ class EmptyStateImage extends StatelessWidget {
     required this.image,
     this.actionLabel,
     this.onAction,
+    this.color,
+    this.borderColor,
+    this.titleColor,
+    this.messageColor,
   });
   final String title, message, image;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Color? color, borderColor, titleColor, messageColor;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpace.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.arcane.withValues(alpha: .12),
-              border: Border.all(color: AppColors.primary),
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                image,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const Icon(
-                  Icons.image_not_supported_outlined,
-                  color: AppColors.arcane,
-                  size: 32,
+  Widget build(BuildContext context) {
+    final tone = color ?? AppColors.arcane;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: tone.withValues(alpha: .12),
+                border: Border.all(color: borderColor ?? AppColors.primary),
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  image,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Icon(
+                    Icons.image_not_supported_outlined,
+                    color: tone,
+                    size: 32,
+                  ),
                 ),
               ),
             ),
-          ),
-          const Gap(AppSpace.lg),
-          Text(title, style: AppText.heading, textAlign: TextAlign.center),
-          const Gap(AppSpace.xs),
-          Text(message, style: AppText.bodyDim, textAlign: TextAlign.center),
-          if (actionLabel != null) ...[
             const Gap(AppSpace.lg),
-            AppButton(
-              label: actionLabel!,
-              onPressed: onAction,
-              variant: AppButtonVariant.secondary,
-              expanded: false,
+            Text(
+              title,
+              style: AppText.heading.copyWith(color: titleColor),
+              textAlign: TextAlign.center,
             ),
+            const Gap(AppSpace.xs),
+            Text(
+              message,
+              style: AppText.bodyDim.copyWith(color: messageColor),
+              textAlign: TextAlign.center,
+            ),
+            if (actionLabel != null) ...[
+              const Gap(AppSpace.lg),
+              AppButton(
+                label: actionLabel!,
+                onPressed: onAction,
+                variant: AppButtonVariant.secondary,
+                expanded: false,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Data kosong (daftar belum ada isi).
+/// Warna opsional (null = bawaan): color (ikon & lingkaran, arcane), titleColor (text),
+/// messageColor (textDim).
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -1493,52 +1909,82 @@ class EmptyState extends StatelessWidget {
     this.icon = Icons.nightlight_round,
     this.actionLabel,
     this.onAction,
+    this.color,
+    this.titleColor,
+    this.messageColor,
   });
   final String title, message;
   final IconData icon;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Color? color, titleColor, messageColor;
   @override
-  Widget build(BuildContext context) =>
-      _StateView(icon, AppColors.arcane, title, message, actionLabel, onAction);
+  Widget build(BuildContext context) => _StateView(
+    icon,
+    color ?? AppColors.arcane,
+    title,
+    message,
+    actionLabel,
+    onAction,
+    titleColor: titleColor,
+    messageColor: messageColor,
+  );
 }
 
 /// Gagal memuat. Selalu sediakan retry.
+/// Warna opsional (null = bawaan): color (ikon & lingkaran, no), titleColor (text),
+/// messageColor (textDim).
 class ErrorState extends StatelessWidget {
-  const ErrorState({super.key, required this.message, required this.onRetry});
+  const ErrorState({
+    super.key,
+    required this.message,
+    required this.onRetry,
+    this.color,
+    this.titleColor,
+    this.messageColor,
+  });
   final String message;
   final VoidCallback onRetry;
+  final Color? color, titleColor, messageColor;
   @override
   Widget build(BuildContext context) => _StateView(
     Icons.bolt_rounded,
-    AppColors.no,
+    color ?? AppColors.no,
     'Terjadi masalah',
     message,
     'Coba lagi',
     onRetry,
+    titleColor: titleColor,
+    messageColor: messageColor,
   );
 }
 
 enum ToastType { success, error, info }
 
 /// Notifikasi singkat di bawah layar.
+/// Warna opsional (null = bawaan): backgroundColor (card), textColor (text),
+/// accentColor (garis & ikon; bawaan mengikuti `type`).
 class AppToast {
   static void show(
     BuildContext context,
     String message, {
     ToastType type = ToastType.info,
+    Color? backgroundColor,
+    Color? textColor,
+    Color? accentColor,
   }) {
-    final (color, icon) = switch (type) {
+    final (typeColor, icon) = switch (type) {
       ToastType.success => (AppColors.yes, Icons.check_circle_rounded),
       ToastType.error => (AppColors.no, Icons.error_rounded),
       ToastType.info => (AppColors.accent, Icons.auto_awesome),
     };
+    final color = accentColor ?? typeColor;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.card,
+          backgroundColor: backgroundColor ?? AppColors.card,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
             side: BorderSide(color: color),
@@ -1547,7 +1993,12 @@ class AppToast {
             children: [
               Icon(icon, color: color, size: 20),
               const SizedBox(width: AppSpace.md),
-              Expanded(child: Text(message, style: AppText.body)),
+              Expanded(
+                child: Text(
+                  message,
+                  style: AppText.body.copyWith(color: textColor),
+                ),
+              ),
             ],
           ),
         ),
@@ -1556,6 +2007,9 @@ class AppToast {
 }
 
 /// Konfirmasi aksi berisiko. Mengembalikan true jika dikonfirmasi.
+/// Warna opsional (null = bawaan): backgroundColor (card), borderColor (border),
+/// titleColor (text), messageColor (textDim), confirmBackgroundColor / confirmTextColor
+/// (tombol konfirmasi; ikut `danger`), cancelTextColor (tombol Batal, primary).
 class AppConfirmDialog {
   static Future<bool> show(
     BuildContext context, {
@@ -1563,22 +2017,33 @@ class AppConfirmDialog {
     required String message,
     String confirmLabel = 'Ya',
     bool danger = false,
+    Color? backgroundColor,
+    Color? borderColor,
+    Color? titleColor,
+    Color? messageColor,
+    Color? confirmBackgroundColor,
+    Color? confirmTextColor,
+    Color? cancelTextColor,
   }) async {
     final r = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: AppColors.card,
+        backgroundColor: backgroundColor ?? AppColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: borderColor ?? AppColors.border),
         ),
-        title: Text(title, style: AppText.title),
-        content: Text(message, style: AppText.bodyDim),
+        title: Text(title, style: AppText.title.copyWith(color: titleColor)),
+        content: Text(
+          message,
+          style: AppText.bodyDim.copyWith(color: messageColor),
+        ),
         actions: [
           AppButton(
             label: 'Batal',
             variant: AppButtonVariant.ghost,
             expanded: false,
+            foregroundColor: cancelTextColor,
             onPressed: () => Navigator.pop(c, false),
           ),
           AppButton(
@@ -1587,6 +2052,8 @@ class AppConfirmDialog {
                 ? AppButtonVariant.danger
                 : AppButtonVariant.primary,
             expanded: false,
+            backgroundColor: confirmBackgroundColor,
+            foregroundColor: confirmTextColor,
             onPressed: () => Navigator.pop(c, true),
           ),
         ],
@@ -1597,15 +2064,32 @@ class AppConfirmDialog {
 }
 
 /// Panel dari bawah (trading, filter, form singkat). Otomatis naik saat keyboard muncul.
+/// Warna opsional (null = bawaan tema): backgroundColor (surface), borderColor (border atas),
+/// handleColor (garis pegangan, border), titleColor (text), barrierColor (tirai gelap di belakang).
 class AppBottomSheet {
   static Future<T?> show<T>(
     BuildContext context, {
     required String title,
     required Widget child,
+    Color? backgroundColor,
+    Color? borderColor,
+    Color? handleColor,
+    Color? titleColor,
+    Color? barrierColor,
   }) => showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: backgroundColor,
+    barrierColor: barrierColor,
+    shape: borderColor == null
+        ? null
+        : RoundedRectangleBorder(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.xl),
+            ),
+            side: BorderSide(color: borderColor),
+          ),
     builder: (c) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -1619,13 +2103,13 @@ class AppBottomSheet {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: handleColor ?? AppColors.border,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
               ),
             ),
             const Gap(AppSpace.lg),
-            Text(title, style: AppText.title),
+            Text(title, style: AppText.title.copyWith(color: titleColor)),
             const Gap(AppSpace.lg),
             child,
           ],
@@ -1647,6 +2131,9 @@ class AppDropdownOption<T> {
 }
 
 /// Dropdown bergaya AppTextField.
+/// Warna opsional (null = bawaan): fillColor (surface), borderColor (border), labelColor (textDim),
+/// textColor (teks pilihan, text), hintColor (keterangan kecil di daftar, textDim),
+/// iconColor (panah, textDim), menuColor (latar daftar pilihan, card).
 class AppDropdown<T> extends StatelessWidget {
   const AppDropdown({
     super.key,
@@ -1654,30 +2141,47 @@ class AppDropdown<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.label,
+    this.fillColor,
+    this.borderColor,
+    this.labelColor,
+    this.textColor,
+    this.hintColor,
+    this.iconColor,
+    this.menuColor,
   });
   final List<AppDropdownOption<T>> options;
   final T value;
   final ValueChanged<T> onChanged;
   final String? label;
+  final Color? fillColor, borderColor, labelColor, textColor;
+  final Color? hintColor, iconColor, menuColor;
 
   @override
   Widget build(BuildContext context) => InputDecorator(
-    decoration: AppInput.decoration(label: label),
+    decoration: AppInput.decoration(
+      label: label,
+      fillColor: fillColor,
+      borderColor: borderColor,
+      labelColor: labelColor,
+    ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<T>(
         value: value,
         isExpanded: true,
         isDense: true,
         menuMaxHeight: 320,
-        dropdownColor: AppColors.card,
+        dropdownColor: menuColor ?? AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        icon: const Icon(Icons.expand_more, color: AppColors.textDim),
-        style: AppText.body,
+        icon: Icon(Icons.expand_more, color: iconColor ?? AppColors.textDim),
+        style: AppText.body.copyWith(color: textColor),
         selectedItemBuilder: (_) => [
           for (final o in options)
             Align(
               alignment: Alignment.centerLeft,
-              child: Text(o.label, style: AppText.body),
+              child: Text(
+                o.label,
+                style: AppText.body.copyWith(color: textColor),
+              ),
             ),
         ],
         items: [
@@ -1686,13 +2190,16 @@ class AppDropdown<T> extends StatelessWidget {
               value: o.value,
               child: Row(
                 children: [
-                  Text(o.label, style: AppText.label),
+                  Text(
+                    o.label,
+                    style: AppText.label.copyWith(color: textColor),
+                  ),
                   if (o.hint != null) ...[
                     const SizedBox(width: AppSpace.sm),
                     Expanded(
                       child: Text(
                         o.hint!,
-                        style: AppText.caption,
+                        style: AppText.caption.copyWith(color: hintColor),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -1718,6 +2225,8 @@ final _amountFormatter = TextInputFormatter.withFunction((old, v) {
 });
 
 /// Kolom angka + dropdown mata uang. Dipakai berpasangan (A dan B).
+/// Warna opsional (null = bawaan; diteruskan ke AppTextField & AppDropdown): fillColor, textColor,
+/// labelColor, borderColor, focusedBorderColor (kolom angka), iconColor (panah dropdown), menuColor.
 class CurrencyPairField extends StatelessWidget {
   const CurrencyPairField({
     super.key,
@@ -1727,11 +2236,20 @@ class CurrencyPairField extends StatelessWidget {
     required this.options,
     required this.onAmount,
     required this.onCode,
+    this.fillColor,
+    this.textColor,
+    this.labelColor,
+    this.borderColor,
+    this.focusedBorderColor,
+    this.iconColor,
+    this.menuColor,
   });
   final String label, code;
   final TextEditingController controller;
   final List<AppDropdownOption<String>> options;
   final ValueChanged<String> onAmount, onCode;
+  final Color? fillColor, textColor, labelColor, borderColor;
+  final Color? focusedBorderColor, iconColor, menuColor;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -1744,6 +2262,11 @@ class CurrencyPairField extends StatelessWidget {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           formatters: [_amountFormatter],
           onChanged: onAmount,
+          fillColor: fillColor,
+          textColor: textColor,
+          labelColor: labelColor,
+          borderColor: borderColor,
+          focusedBorderColor: focusedBorderColor,
         ),
       ),
       const SizedBox(width: AppSpace.sm),
@@ -1753,6 +2276,11 @@ class CurrencyPairField extends StatelessWidget {
           options: options,
           value: code,
           onChanged: onCode,
+          fillColor: fillColor,
+          borderColor: borderColor,
+          textColor: textColor,
+          iconColor: iconColor,
+          menuColor: menuColor,
         ),
       ),
     ],
@@ -1760,6 +2288,8 @@ class CurrencyPairField extends StatelessWidget {
 }
 
 /// Satu baris harga aset kripto. Teks harga sudah diformat pemanggil.
+/// Warna opsional (null = bawaan): backgroundColor (transparan), accentColor (lingkaran simbol, accent),
+/// symbolColor (text), nameColor (textDim), usdColor (text), idrColor (textDim).
 class CryptoTicker extends StatelessWidget {
   const CryptoTicker({
     super.key,
@@ -1767,57 +2297,73 @@ class CryptoTicker extends StatelessWidget {
     required this.name,
     required this.usd,
     this.idr,
+    this.backgroundColor,
+    this.accentColor,
+    this.symbolColor,
+    this.nameColor,
+    this.usdColor,
+    this.idrColor,
   });
   final String symbol, name, usd;
   final String? idr;
+  final Color? backgroundColor, accentColor, symbolColor;
+  final Color? nameColor, usdColor, idrColor;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpace.lg,
-      vertical: AppSpace.md,
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          padding: const EdgeInsets.all(AppSpace.xs),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.accent.withValues(alpha: .15),
-          ),
-          child: FittedBox(
-            child: Text(
-              symbol,
-              style: AppText.label.copyWith(color: AppColors.accent),
+  Widget build(BuildContext context) {
+    final accent = accentColor ?? AppColors.accent;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            padding: const EdgeInsets.all(AppSpace.xs),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accent.withValues(alpha: .15),
+            ),
+            child: FittedBox(
+              child: Text(symbol, style: AppText.label.copyWith(color: accent)),
             ),
           ),
-        ),
-        const SizedBox(width: AppSpace.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(width: AppSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(symbol, style: AppText.body.copyWith(color: symbolColor)),
+                Text(name, style: AppText.caption.copyWith(color: nameColor)),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(symbol, style: AppText.body),
-              Text(name, style: AppText.caption),
+              Text(usd, style: AppText.numberSm.copyWith(color: usdColor)),
+              if (idr != null)
+                Text(idr!, style: AppText.caption.copyWith(color: idrColor)),
             ],
           ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(usd, style: AppText.numberSm),
-            if (idr != null) Text(idr!, style: AppText.caption),
-          ],
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+    return backgroundColor == null
+        ? row
+        : ColoredBox(color: backgroundColor!, child: row);
+  }
 }
 
 /// Kartu besar untuk satu fitur unggulan (game). Memakai glow: satu per layar.
+/// Warna opsional (null = bawaan): backgroundColor (card), accentColor (ikon & kotak ikon, primary),
+/// glowColor (garis & cahaya kartu; bila kosong ikut accentColor), titleColor (text),
+/// descriptionColor (textDim), tagColor (badge tag, arcane), statBackgroundColor (surface),
+/// statLabelColor (textDim), statValueColor (text), buttonColor / buttonTextColor (tombol aksi).
 class FeatureHeroCard extends StatelessWidget {
   const FeatureHeroCard({
     super.key,
@@ -1828,103 +2374,148 @@ class FeatureHeroCard extends StatelessWidget {
     required this.onAction,
     this.tags = const [],
     this.stats = const [],
+    this.backgroundColor,
+    this.accentColor,
+    this.glowColor,
+    this.titleColor,
+    this.descriptionColor,
+    this.tagColor,
+    this.statBackgroundColor,
+    this.statLabelColor,
+    this.statValueColor,
+    this.buttonColor,
+    this.buttonTextColor,
   });
   final IconData icon;
   final String title, description, actionLabel;
   final VoidCallback onAction;
   final List<String> tags;
   final List<(String, String)> stats; // (label, nilai)
+  final Color? backgroundColor, accentColor, glowColor;
+  final Color? titleColor, descriptionColor, tagColor;
+  final Color? statBackgroundColor, statLabelColor, statValueColor;
+  final Color? buttonColor, buttonTextColor;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    glow: true,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: .15),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Icon(icon, color: AppColors.primary, size: 28),
-            ),
-            const SizedBox(width: AppSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppText.heading),
-                  if (tags.isNotEmpty) ...[
-                    const Gap(AppSpace.xs),
-                    Wrap(
-                      spacing: AppSpace.xs,
-                      runSpacing: AppSpace.xs,
-                      children: [for (final t in tags) AppBadge(t)],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-        const Gap(AppSpace.md),
-        Text(description, style: AppText.bodyDim),
-        if (stats.isNotEmpty) ...[
-          const Gap(AppSpace.md),
+  Widget build(BuildContext context) {
+    final accent = accentColor ?? AppColors.primary;
+    return AppCard(
+      glow: true,
+      glowColor: glowColor ?? accentColor,
+      backgroundColor: backgroundColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
             children: [
-              for (var i = 0; i < stats.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpace.sm),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(AppSpace.md),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          stats[i].$1,
-                          style: AppText.caption,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(stats[i].$2, style: AppText.number),
-                      ],
-                    ),
-                  ),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: .15),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-              ],
+                child: Icon(icon, color: accent, size: 28),
+              ),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppText.heading.copyWith(color: titleColor),
+                    ),
+                    if (tags.isNotEmpty) ...[
+                      const Gap(AppSpace.xs),
+                      Wrap(
+                        spacing: AppSpace.xs,
+                        runSpacing: AppSpace.xs,
+                        children: [
+                          for (final t in tags)
+                            AppBadge(t, color: tagColor ?? AppColors.arcane),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
+          const Gap(AppSpace.md),
+          Text(
+            description,
+            style: AppText.bodyDim.copyWith(color: descriptionColor),
+          ),
+          if (stats.isNotEmpty) ...[
+            const Gap(AppSpace.md),
+            Row(
+              children: [
+                for (var i = 0; i < stats.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpace.sm),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(AppSpace.md),
+                      decoration: BoxDecoration(
+                        color: statBackgroundColor ?? AppColors.surface,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            stats[i].$1,
+                            style: AppText.caption.copyWith(
+                              color: statLabelColor,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            stats[i].$2,
+                            style: AppText.number.copyWith(
+                              color: statValueColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          const Gap(AppSpace.lg),
+          AppButton(
+            label: actionLabel,
+            icon: Icons.play_arrow_rounded,
+            onPressed: onAction,
+            backgroundColor: buttonColor,
+            foregroundColor: buttonTextColor,
+          ),
         ],
-        const Gap(AppSpace.lg),
-        AppButton(
-          label: actionLabel,
-          icon: Icons.play_arrow_rounded,
-          onPressed: onAction,
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 /// Tombol melayang asisten AI: gambar bulat dengan glow tipis.
+/// Warna opsional (null = bawaan): backgroundColor (card), borderColor (primary),
+/// glowColor (cahaya; bila kosong ikut borderColor), iconColor (ikon fallback, primary).
 class AssistantFab extends StatelessWidget {
   const AssistantFab({
     super.key,
     required this.onTap,
     this.image = 'assets/gambar/logo_chatbot.png',
     this.label = 'Ramala AI',
+    this.backgroundColor,
+    this.borderColor,
+    this.glowColor,
+    this.iconColor,
   });
   final VoidCallback onTap;
   final String image, label;
+  final Color? backgroundColor, borderColor, glowColor, iconColor;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -1939,17 +2530,22 @@ class AssistantFab extends StatelessWidget {
           height: 60,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.card,
-            border: Border.all(color: AppColors.primary, width: 1.5),
-            boxShadow: AppColors.glow(),
+            color: backgroundColor ?? AppColors.card,
+            border: Border.all(
+              color: borderColor ?? AppColors.primary,
+              width: 1.5,
+            ),
+            boxShadow: AppColors.glow(
+              glowColor ?? borderColor ?? AppColors.primary,
+            ),
           ),
           child: ClipOval(
             child: Image.asset(
               image,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const Icon(
+              errorBuilder: (_, _, _) => Icon(
                 Icons.smart_toy_outlined,
-                color: AppColors.primary,
+                color: iconColor ?? AppColors.primary,
               ),
             ),
           ),
